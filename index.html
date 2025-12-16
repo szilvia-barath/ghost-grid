@@ -1,0 +1,402 @@
+<!-- File: ghost-grid-no-tailwind.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ghost Grid — Generative Poster Tool</title>
+  <meta name="description" content="Generative poster tool using grid glitches." />
+  <link rel="icon" href="ghost-grid.png" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --panel: #111214;
+      --panel-2: #0e0f11;
+      --border: #27272a;
+      --muted: #a1a1aa;
+      --text: #e5e7eb;
+      --text-2: #cbd5e1;
+      --ring: #9ca3af;
+      --accent: #e5e7eb;
+      --radius: 16px;
+      --radius-lg: 20px;
+      --shadow: 0 10px 30px rgba(0,0,0,.45);
+    }
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body {
+      margin: 0;
+      font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .container { max-width: 72rem; margin: 0 auto; padding: 24px; }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0)) , var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(4px);
+    }
+    .header, .footer { padding: 20px 24px; border-color: var(--border) }
+    .header { border-bottom: 1px solid var(--border) }
+    .footer { border-top: 1px solid var(--border); color: var(--muted); display:flex; justify-content:space-between; gap:8px; }
+    .title-row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+    h1 { font-size: 24px; margin: 0; letter-spacing: -0.01em }
+    .chip {
+      display:inline-flex; align-items:center; gap:8px;
+      border:1px solid var(--border); border-radius: 999px;
+      padding: 6px 10px; color: var(--text-2); background: #0c0d0e;
+    }
+    .chip .dot { width:8px; height:8px; border-radius:50%; background:#34d399; box-shadow: 0 0 12px #34d399cc; }
+    .desc { color: var(--text-2); margin: 8px 0 0 0 }
+    .tag-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
+    .tag { background:#15161a; border:1px solid var(--border); color:var(--muted); padding:6px 10px; border-radius:999px; font-size:12px }
+
+    .body { padding: 24px }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    figure { margin:0; border:1px solid var(--border); border-radius: var(--radius); overflow:hidden; background: var(--panel-2); }
+    .poster {
+      width: 100%; height: 20rem; object-fit: cover; display:block;
+    }
+
+    .controls {
+      border:1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .control-grid {
+      display:grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end;
+    }
+    .control { display:flex; flex-direction:column; gap:6px }
+    .control label { color: var(--text-2); font-size: 13px }
+    input[type="number"], input[type="range"] {
+      width: 100%;
+      background: #0f1113;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 10px;
+      outline: none;
+    }
+    input[type="number"]:focus, input[type="range"]:focus { border-color: var(--ring); box-shadow: 0 0 0 3px rgba(156,163,175,.25) }
+    input[type="range"] { height: 32px }
+    .btn-row { display:flex; flex-wrap:wrap; align-items:center; gap: 10px; margin-top: 12px }
+    .btn {
+      appearance: none; border:1px solid var(--border); background:#17181c; color:var(--text);
+      padding: 8px 12px; border-radius: 10px; cursor: pointer; transition: .15s ease;
+    }
+    .btn:hover { background:#1f2126 }
+    .btn:focus { outline:none; border-color: var(--ring); box-shadow: 0 0 0 3px rgba(156,163,175,.25) }
+    .spacer { flex: 1 1 auto }
+    kbd { background:#17181c; border:1px solid var(--border); border-bottom-width:2px; padding: 1px 6px; border-radius: 6px; color: var(--muted) }
+
+    .canvas-wrap {
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      overflow:hidden;
+      background: #050506;
+      aspect-ratio: 3/4; /* why: stable layout while canvas sizes */
+    }
+    canvas { display:block; width: 100%; height: 100% }
+    .note { color: var(--muted); font-size: 12px; margin-top: 8px }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <header class="header">
+        <div class="title-row">
+          <h1>Ghost Grid</h1>
+          <span class="chip"><span class="dot" aria-hidden="true"></span>Generative Tool</span>
+        </div>
+        <p class="desc">Generative poster tool using grid glitches.</p>
+      </header>
+
+      <div class="body">
+        <div class="grid">
+          <!-- Left: image + controls -->
+          <article>
+            <figure>
+              <img class="poster" style="width: 50%;" src="ghost-grid.png" alt="Ghost Grid poster preview"
+                onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22320%22><rect width=%22400%22 height=%22320%22 fill=%22%230a0a0a%22/><text x=%2220%22 y=%22170%22 font-size=%2216%22 fill=%22%23a3a3a3%22>ghost-grid.png not found</text></svg>'" />
+            </figure>
+
+            <div class="controls" role="group" aria-label="Generator controls">
+              <div class="control-grid">
+                <div class="control">
+                  <label for="seedInput">Seed</label>
+                  <input id="seedInput" type="number" value="42" inputmode="numeric" />
+                </div>
+                <div class="control">
+                  <label for="intensityInput">Intensity</label>
+                  <input id="intensityInput" type="range" min="0" max="1" step="0.01" value="0.35" />
+                </div>
+                <div class="control" style="grid-column: 1 / -1">
+                  <label for="densityInput">Density</label>
+                  <input id="densityInput" type="range" min="6" max="40" step="1" value="18" />
+                </div>
+              </div>
+
+              <div class="btn-row">
+                <button id="regenBtn" class="btn" aria-label="Regenerate (R)">Regenerate (R)</button>
+                <label style="display:inline-flex; align-items:center; gap:8px; color:var(--text-2); font-size:14px">
+                  <input id="animateChk" type="checkbox" />
+                  Animate (A)
+                </label>
+                <span class="spacer"></span>
+                <button id="exportBtn" class="btn" aria-label="Export PNG (E)">Export PNG (E)</button>
+              </div>
+            </div>
+
+            <p class="note">
+              Tips: <kbd>R</kbd> regenerate, <kbd>A</kbd> animate, <kbd>E</kbd> export.
+            </p>
+          </article>
+
+          <!-- Right: canvas -->
+          <div class="canvas-wrap">
+            <canvas id="ggCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span>© <span id="year"></span> Ghost Grid</span>
+        <span>Made with HTML · JS · CSS</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    // Seeded PRNG (why: reproducible results)
+    function mulberry32(a) {
+      return function() {
+        let t = (a += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const els = {
+      canvas: document.getElementById('ggCanvas'),
+      seed: document.getElementById('seedInput'),
+      intensity: document.getElementById('intensityInput'),
+      density: document.getElementById('densityInput'),
+      animate: document.getElementById('animateChk'),
+      regen: document.getElementById('regenBtn'),
+      exportBtn: document.getElementById('exportBtn'),
+      year: document.getElementById('year'),
+    };
+    els.year.textContent = new Date().getFullYear();
+
+    const state = {
+      seed: 42,
+      intensity: 0.35,
+      density: 18,
+      animate: false,
+      raf: 0,
+    };
+
+    // Load persisted settings
+    try {
+      const saved = JSON.parse(localStorage.getItem('ghost-grid-settings') || '{}');
+      Object.assign(state, saved);
+    } catch {/* noop */}
+
+    // Sync UI
+    els.seed.value = state.seed;
+    els.intensity.value = String(state.intensity);
+    els.density.value = String(state.density);
+    els.animate.checked = state.animate;
+
+    function saveSettings() {
+      localStorage.setItem('ghost-grid-settings', JSON.stringify({
+        seed: state.seed, intensity: state.intensity, density: state.density, animate: state.animate
+      }));
+    }
+
+    function resizeCanvasToDisplaySize(canvas) {
+      const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(160, Math.floor(rect.width));
+      const h = Math.max(160, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    function drawGrid({ seed, intensity, density }) {
+      const canvas = els.canvas;
+      resizeCanvasToDisplaySize(canvas);
+      const ctx = canvas.getContext('2d');
+      const { width: w, height: h } = canvas.getBoundingClientRect();
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Background
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(0, 0, w, h);
+
+      const rand = mulberry32(seed >>> 0);
+      const cols = Math.max(4, density);
+      const rows = Math.max(4, Math.round(density * (h / w)));
+
+      const margin = Math.round(Math.min(w, h) * 0.06);
+      const innerW = w - margin * 2;
+      const innerH = h - margin * 2;
+
+      // Subtle vignette
+      const g = ctx.createRadialGradient(w/2, h/2, Math.min(w,h)*0.1, w/2, h/2, Math.max(w,h)*0.7);
+      g.addColorStop(0, 'rgba(255,255,255,0.02)');
+      g.addColorStop(1, 'rgba(0,0,0,0.35)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(240,240,240,0.85)';
+
+      // Vertical lines
+      for (let c = 0; c <= cols; c++) {
+        const x = margin + (innerW / cols) * c;
+        const k = (rand() - 0.5) * 2 * intensity;
+        const wobble = innerH * 0.02 * intensity;
+        ctx.beginPath();
+        ctx.moveTo(x + k * 12, margin + (rand()-0.5)*wobble);
+        for (let y = 0; y <= rows; y++) {
+          const yy = margin + (innerH / rows) * y;
+          const dx = (rand() - 0.5) * wobble;
+          ctx.lineTo(x + dx + k * (y % 2 === 0 ? 8 : -8), yy);
+        }
+        ctx.stroke();
+      }
+
+      // Horizontal lines
+      for (let r = 0; r <= rows; r++) {
+        const y = margin + (innerH / rows) * r;
+        const k = (rand() - 0.5) * 2 * intensity;
+        const wobble = innerW * 0.02 * intensity;
+        ctx.beginPath();
+        ctx.moveTo(margin + (rand()-0.5)*wobble, y + k * 12);
+        for (let x = 0; x <= cols; x++) {
+          const xx = margin + (innerW / cols) * x;
+          const dy = (rand() - 0.5) * wobble;
+          ctx.lineTo(xx, y + dy + k * (x % 2 === 0 ? -8 : 8));
+        }
+        ctx.stroke();
+      }
+
+      // Ghost overlays
+      const ghostPasses = 2 + Math.floor(intensity * 4);
+      for (let i = 0; i < ghostPasses; i++) {
+        const gx = margin + rand() * innerW;
+        const gy = margin + rand() * innerH;
+        const gw = innerW * (0.05 + rand() * 0.2) * intensity;
+        const gh = innerH * (0.05 + rand() * 0.2) * intensity;
+        ctx.globalAlpha = 0.06 + intensity * 0.06;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(gx - gw/2, gy - gh/2, gw, gh);
+        ctx.globalAlpha = 1;
+      }
+
+      // Frame
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(margin - 1, margin - 1, innerW + 2, innerH + 2);
+    }
+
+    function render() {
+      drawGrid({
+        seed: state.seed,
+        intensity: state.intensity,
+        density: state.density,
+      });
+    }
+
+    // Animation
+    function tick() {
+      if (!state.animate) return;
+      state.seed = (state.seed + 1) >>> 0;
+      render();
+      state.raf = requestAnimationFrame(tick);
+    }
+    function startAnim() {
+      cancelAnimationFrame(state.raf);
+      state.animate = true;
+      saveSettings();
+      tick();
+    }
+    function stopAnim() {
+      state.animate = false;
+      saveSettings();
+      cancelAnimationFrame(state.raf);
+    }
+
+    // Events
+    els.seed.addEventListener('input', (e) => {
+      const v = parseInt(e.target.value || '0', 10);
+      state.seed = Number.isFinite(v) ? v : 0;
+      saveSettings();
+      if (!state.animate) render();
+    });
+    els.intensity.addEventListener('input', (e) => {
+      state.intensity = Math.max(0, Math.min(1, parseFloat(e.target.value)));
+      saveSettings();
+      if (!state.animate) render();
+    });
+    els.density.addEventListener('input', (e) => {
+      state.density = Math.max(4, Math.min(60, parseInt(e.target.value, 10)));
+      saveSettings();
+      if (!state.animate) render();
+    });
+    els.animate.addEventListener('change', (e) => {
+      e.target.checked ? startAnim() : stopAnim();
+    });
+    els.regen.addEventListener('click', () => {
+      state.seed = (Math.random() * 1e9) >>> 0;
+      els.seed.value = state.seed;
+      render();
+    });
+    els.exportBtn.addEventListener('click', () => exportPNG());
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'r') els.regen.click();
+      if (k === 'a') els.animate.click();
+      if (k === 'e') els.exportBtn.click();
+    });
+
+    // Resize
+    const ro = new ResizeObserver(() => { if (!state.animate) render(); });
+    ro.observe(els.canvas);
+
+    function exportPNG() {
+      const link = document.createElement('a');
+      link.download = `ghost-grid_${state.seed}.png`;
+      link.href = els.canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    // Initial render
+    render();
+    if (state.animate) startAnim();
+  </script>
+</body>
+</html>
